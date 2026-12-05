@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyTutor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">StudyTutor</div>
+  <div class="tagline">Upload your notes. Get simplified notes, active-recall quizzes, and an AI tutor.</div>
+</header>
+<main>
+  <section id="library">
+    <h2>Your materials</h2>
+    <div id="materialList" class="cards"></div>
+    <button id="uploadBtn" class="primary">+ Upload study material</button>
+    <div id="aiStatus" class="status"></div>
+  </section>
+  <section id="upload" hidden>
+    <h2>Upload study material</h2>
+    <label>Title <input id="title" type="text" placeholder="e.g. Chapter 4 - Cell Transport"></label>
+    <label>Paste your notes, or load a file (.txt, .md, .pdf, .png, .jpg, .jpeg, .gif, .bmp, .tiff, .webp)
+      <input id="file" type="file" accept=".txt,.md,.markdown,.pdf,.png,.jpg,.jpeg,.gif,.bmp,.tiff,.tif,.webp">
+      <textarea id="text" rows="12" placeholder="Paste text here, or upload a file above - images and PDFs are read with OCR"></textarea>
+    </label>
+    <div class="actions">
+      <button id="backBtn">Back</button>
+      <button id="submitUpload" class="primary">Generate notes and quiz</button>
+    </div>
+    <div id="uploadStatus" class="status"></div>
+  </section>
+  <section id="detail" hidden>
+    <div class="detail-head">
+      <button id="backToLib">Library</button>
+      <h2 id="detailTitle"></h2>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="notes">Notes</button>
+      <button class="tab" data-tab="quiz">Quiz</button>
+      <button class="tab" data-tab="chat">Ask tutor</button>
+      <button class="tab" data-tab="source">Source</button>
+    </div>
+    <div id="tab-notes" class="tabpane"><button id="rebuildNotes">Rebuild notes</button> <a id="exportNotes">Download notes (.md)</a><div id="notesStatus" role="status"></div><div id="notes" class="notes"></div></div>
+    <div id="tab-quiz" class="tabpane" hidden>
+      <button id="rebuildQuiz">Rebuild quiz</button>
+      <div id="quizStatus" role="status"></div>
+      <div id="quizList" class="quiz-list"></div>
+      <div id="score" class="score"></div>
+    </div>
+    <div id="tab-chat" class="tabpane" hidden>
+      <div id="chatLog" class="chat-log"></div>
+      <form id="chatForm">
+        <input id="chatInput" type="text" placeholder="Ask anything you do not understand..." autocomplete="off">
+        <button type="submit" class="primary">Ask</button>
+      </form>
+    </div>
+    <div id="tab-source" class="tabpane" hidden><pre id="source" class="source"></pre></div>
+  </section>
+</main>
+<footer>StudyTutor - FOP project - Track 1 - Java backend + web frontend</footer>
+<script src="app.js"></script>
+</body>
+</html>
