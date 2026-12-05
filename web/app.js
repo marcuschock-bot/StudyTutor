@@ -152,12 +152,36 @@ for (const tab of document.querySelectorAll(".tab")) {
 function renderNotes(notes) {
   const box = $("notes");
   box.replaceChildren();
-  for (const line of (notes || "No notes generated yet.").split("\n")) {
-    if (!line.trim()) continue;
-    const heading = /^#{1,6}\s+/.test(line);
-    const element = document.createElement(heading ? "h3" : "div");
-    element.textContent = line.replace(/^#{1,6}\s+/, "").replace(/\*\*([^*]+)\*\*/g, "$1");
-    box.append(element);
+  let list;
+  for (const raw of (notes || "No notes generated yet.").split("\n")) {
+    const line = raw.trim();
+    if (!line || /^(?:```|~~~)/.test(line) || /^([-*_])(?:\s*\1){2,}$/.test(line)) {
+      list = null;
+      continue;
+    }
+    const heading = line.match(/^#{1,6}\s+(.+?)\s*#*$/);
+    const bullet = line.match(/^[-*+]\s+(.+)$/);
+    const numbered = line.match(/^(\d+)[.)]\s+(.+)$/);
+    let element;
+    if (bullet || numbered) {
+      const tag = bullet ? "UL" : "OL";
+      if (!list || list.tagName !== tag) {
+        list = document.createElement(tag.toLowerCase());
+        if (numbered) list.start = Number(numbered[1]);
+        box.append(list);
+      }
+      element = document.createElement("li");
+      list.append(element);
+    } else {
+      list = null;
+      element = document.createElement(heading ? "h3" : "div");
+      box.append(element);
+    }
+    const content = heading?.[1] ?? bullet?.[1] ?? numbered?.[2] ?? line;
+    element.textContent = content
+      .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (_, stars, underscores) => stars ?? underscores)
+      .replace(/(^|\s)[*_]([^*_]+)[*_](?=\s|[.,!?;:]|$)/g, "$1$2")
+      .replace(/`([^`]+)`/g, "$1");
   }
 }
 

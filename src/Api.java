@@ -278,7 +278,7 @@ class Api {
     }
 
     static Question[] offlineQuiz(Material m) {
-        Question[] questions = new Question[3];
+        Question[] questions = new Question[Material.suggestedQuestionCount(m.body)];
         int count = 0;
         // Ask for explicitly labelled terms. Unlabelled fragments may lack a subject.
         var definitions = java.util.regex.Pattern.compile(
