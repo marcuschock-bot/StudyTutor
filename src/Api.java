@@ -288,20 +288,52 @@ class Api {
     static Question[] offlineQuiz(Material m) {
         Question[] questions = new Question[Material.suggestedQuestionCount(m.body)];
         int count = 0;
-        // Ask for explicitly labelled terms. Unlabelled fragments may lack a subject.
+        // Only use labelled statements so each question has an identifiable subject.
+        String[] terms = new String[questions.length];
+        String[] descriptions = new String[questions.length];
         var definitions = java.util.regex.Pattern.compile(
             "(?m)^\\s*(?:[-•]\\s*)?([\\p{L}][\\p{L}\\p{N} ()/-]{1,48}?)\\s*(?::|\\s+[–—-]\\s+)\\s*([^\\r\\n]+)");
         var matches = definitions.matcher(m.body);
         while (count < questions.length && matches.find()) {
             String term = matches.group(1).strip();
             String description = matches.group(2).strip().split("\\s+[–—-]\\s+|(?<=[.!?])\\s+", 2)[0];
-            if (description.length() < 12 || description.length() > 105 || description.contains("|")) continue;
-            String prompt = "Which term do the notes describe as follows? “" + description + "”";
+            if (description.length() < 12 || description.length() > 105 || description.matches(".*[|~].*")) continue;
             boolean duplicate = false;
             for (int i = 0; i < count; i++)
-                if (questions[i].answer.equalsIgnoreCase(term) || questions[i].prompt.equalsIgnoreCase(prompt))
-                    duplicate = true;
-            if (!duplicate) questions[count] = new RecallQuestion(++count, prompt, term);
+                if (terms[i].equalsIgnoreCase(term) || descriptions[i].equalsIgnoreCase(description)) duplicate = true;
+            if (!duplicate) {
+                terms[count] = term;
+                descriptions[count++] = description;
+            }
+        }
+        for (int i = 0; i < count; i++) {
+            String description = descriptions[i];
+            String lower = description.toLowerCase(java.util.Locale.ROOT);
+            int reason = lower.indexOf(" because ");
+            int mechanism = lower.indexOf(" by ");
+            int separator = reason >= 0 ? reason : mechanism;
+            int skip = reason >= 0 ? 9 : 4;
+            if (separator >= 0 && description.length() > separator + skip) {
+                String claim = description.substring(0, separator);
+                String prompt = reason >= 0
+                    ? "Why do the notes say this about " + terms[i] + ": “" + claim + "”?"
+                    : "How does " + terms[i] + " achieve this: “" + claim + "”?";
+                if (prompt.length() <= 160) {
+                    questions[i] = new RecallQuestion(i + 1, prompt,
+                        description.substring(separator + skip).replaceFirst("[.!?]$", ""));
+                    continue;
+                }
+            }
+            if (count >= 3 && i % 2 == 0) {
+                String[] options = new String[3];
+                for (int n = 0; n < options.length; n++)
+                    options[(i + n) % options.length] = descriptions[(i + n) % count];
+                questions[i] = new ChoiceQuestion(i + 1,
+                    "What do the notes say about " + terms[i] + "?", description, options);
+            } else {
+                questions[i] = new RecallQuestion(i + 1,
+                    "What is described here? “" + description + "”", terms[i]);
+            }
         }
         return java.util.Arrays.copyOf(questions, count);
     }

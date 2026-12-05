@@ -163,7 +163,7 @@ class AiService {
     Question[] generateQuiz(Material m) throws Exception {
         int count = Material.suggestedQuestionCount(m.body);
         String prompt = "Generate " + count + " active-recall quiz questions from this study material. "
-            + "Ask one concept per question. Name the exact organism, cell type or structure when asking about its function. Use self-contained questions, never sentence-completion or unexplained pronouns. If context is ambiguous, skip the fact. Keep every prompt under 150 characters. Never paste long passages. Use distinct options and include the exact correct answer. Mix multiple-choice and short-answer questions. Return ONLY lines in this format, no numbering, no extra text:\n"
+            + "Ask one concept per question. Match the wording to the learning goal: What for definitions, How for mechanisms, Why for reasons explicitly given, and Which for identification or comparisons. Use a mix when supported by the source and avoid repeating the same opener. Name the exact organism, cell type or structure when asking about its function. Use self-contained questions, never sentence-completion or unexplained pronouns. If context is ambiguous, skip the fact. Keep every prompt under 150 characters. Never paste long passages. Use distinct options and include the exact correct answer. Mix multiple-choice and short-answer questions. Return ONLY lines in this format, no numbering, no extra text:\n"
             + "CHOICE|question|correct answer|option1~option2~option3~option4\n"
             + "RECALL|question|answer\n\n"
             + "Material:\n" + m.body;
