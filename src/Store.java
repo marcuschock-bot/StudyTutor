@@ -43,17 +43,35 @@ class Store {
             }
             sb.append("\n");
         }
-        Path file = dir.resolve("questions.txt");
-        StringBuilder all = new StringBuilder();
-        if (Files.exists(file)) {
-            try (var reader = Files.newBufferedReader(file)) {
-                for (String line; (line = reader.readLine()) != null;)
-                    if (!line.startsWith(m.id + "|")) all.append(line).append('\n');
-            }
-        }
-        Path temp = Files.createTempFile(dir, "questions-", ".txt");
+        replaceRecords("questions.txt", m.id, sb.toString());
+    }
+
+    void deleteMaterial(int id) throws IOException {
+        replaceRecords("questions.txt", id, "");
+        replaceRecords("attempts.txt", id, "");
+        replaceRecords("materials.txt", id, "");
+        try { Files.deleteIfExists(dir.resolve("materials").resolve(id + ".txt")); }
+        catch (IOException e) { System.err.println("Could not clean up source for deleted material " + id); }
+    }
+
+    private void replaceRecords(String name, int id, String replacement) throws IOException {
+        Path file = dir.resolve(name);
+        if (!Files.exists(file) && replacement.isEmpty()) return;
+        Path temp = Files.createTempFile(dir, "records-", ".txt");
         try {
-            Files.writeString(temp, all.append(sb).toString());
+            try (var writer = Files.newBufferedWriter(temp)) {
+                if (Files.exists(file)) {
+                    try (var reader = Files.newBufferedReader(file)) {
+                        for (String line; (line = reader.readLine()) != null;) {
+                            if (!line.startsWith(id + "|")) {
+                                writer.write(line);
+                                writer.newLine();
+                            }
+                        }
+                    }
+                }
+                writer.write(replacement);
+            }
             Files.move(temp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
                 java.nio.file.StandardCopyOption.ATOMIC_MOVE);
         } finally { Files.deleteIfExists(temp); }

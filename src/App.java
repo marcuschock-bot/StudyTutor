@@ -54,6 +54,7 @@ public class App {
             }
             if ("/api/materials".equals(path) && "GET".equals(method)) { Api.listMaterials(ex); return; }
             if ("/api/materials".equals(path) && "POST".equals(method)) { Api.uploadMaterial(ex); return; }
+            if (path.startsWith("/api/materials/") && "DELETE".equals(method)) { Api.deleteMaterial(ex, path); return; }
             if (path.startsWith("/api/materials/") && "GET".equals(method)) { Api.getMaterial(ex, path); return; }
             if (path.startsWith("/api/export-notes/") && "GET".equals(method)) { Api.exportNotes(ex, path); return; }
             if (path.startsWith("/api/rebuild-notes/") && "POST".equals(method)) { Api.rebuildNotes(ex, path); return; }

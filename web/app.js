@@ -127,10 +127,33 @@ function stopProgressPolling() {
   if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
 }
 
+$("deleteMaterial").onclick = async () => {
+  const material = currentMaterial;
+  if (!material || !confirm("Delete “" + material.title + "” and its notes, quiz, and attempts?")) return;
+  const button = $("deleteMaterial");
+  button.disabled = true;
+  $("deleteStatus").textContent = "";
+  try {
+    const response = await fetch("/api/materials/" + material.id, { method: "DELETE" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not delete material.");
+    if (currentMaterial === material) {
+      currentMaterial = null;
+      show("library");
+    }
+    await loadLibrary();
+  } catch (error) {
+    $("deleteStatus").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+};
+
 async function openMaterial(id) {
   const res = await fetch("/api/materials/" + id);
   currentMaterial = await res.json();
   answers = {};
+  $("deleteStatus").textContent = "";
   $("detailTitle").textContent = currentMaterial.title;
   renderNotes(currentMaterial.notes);
   $("exportNotes").href = "/api/export-notes/" + currentMaterial.id;

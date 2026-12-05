@@ -61,6 +61,7 @@ Gson is bundled. The app stores materials, questions and attempts in text files.
 2. Generate notes and a quiz. **Rebuild notes** and **Rebuild quiz** refresh saved material, independently. Longer PDFs may take several minutes.
 3. Open **Ask tutor** from the material page and ask a question covered by the source. If it cannot verify a supporting passage, it says so.
 4. Download the notebook as Markdown or reopen the app to check saved quizzes and source text.
+5. To remove an item from your library, open it and choose **Delete material**. Confirm to remove its notes, quiz and attempts.
 
 ## Architecture
 

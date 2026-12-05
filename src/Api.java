@@ -118,6 +118,14 @@ class Api {
         App.json(ex, 200, "{}");
     }
 
+    static void deleteMaterial(HttpExchange ex, String path) throws Exception {
+        int id = pathId(path, "/api/materials/");
+        Material material = App.LIBRARY.byId(id);
+        App.STORE.deleteMaterial(id);
+        App.LIBRARY.remove(material);
+        App.json(ex, 200, "{}");
+    }
+
     static void getMaterial(HttpExchange ex, String path) throws Exception {
         int id = pathId(path, "/api/materials/");
         Material m = App.LIBRARY.byId(id);

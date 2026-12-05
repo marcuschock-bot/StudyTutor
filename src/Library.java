@@ -19,6 +19,15 @@ class Library {
         throw new InvalidMaterialException("Material not found: " + id);
     }
 
+    void remove(Material material) {
+        for (int i = 0; i < materialCount; i++) {
+            if (materials[i] != material) continue;
+            System.arraycopy(materials, i + 1, materials, i, materialCount - i - 1);
+            materials[--materialCount] = null;
+            return;
+        }
+    }
+
     void loadAll(Path dir) throws Exception {
         if (!Files.isDirectory(dir)) return;
         Path index = dir.resolve("materials.txt");
