@@ -122,8 +122,18 @@ class AiService {
     private String generateNotes(String prompt) throws Exception {
         if (!routerKey().isEmpty()) {
             try { return structuredNotes(openRouter(prompt, true)); }
-            catch (java.io.IOException | AppException e) {
-                if (apiKey().isEmpty()) throw e;
+            catch (java.io.IOException | AppException initial) {
+                // A fresh free-router request can land on another model. Skip retries for quota or billing errors.
+                boolean retryable = initial instanceof java.io.IOException
+                    || initial.getMessage().contains("headings and bullets")
+                    || initial.getMessage().contains("cut off")
+                    || initial.getMessage().contains("no readable answer");
+                if (retryable) {
+                    try { return structuredNotes(openRouter(prompt, true)); }
+                    catch (java.io.IOException | AppException retry) {
+                        if (apiKey().isEmpty()) throw retry;
+                    }
+                } else if (apiKey().isEmpty()) throw initial;
             }
         }
         if (apiKey().isEmpty()) throw new AppException(503, "Configure an AI provider key.");
