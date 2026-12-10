@@ -1,0 +1,421 @@
+1
+00:00:04,033 --> 00:00:05,995
+Hello everyone, my name is Liew Jin Hong.
+
+2
+00:00:05,995 --> 00:00:08,428
+I'm one of the members of Group 6, Kkb123.
+
+3
+00:00:08,976 --> 00:00:11,334
+Our group members are Edward Wong, Marcus Chock,
+
+4
+00:00:11,334 --> 00:00:12,892
+Tan Ee Rhen, and me, Liew Jin Hong.
+
+5
+00:00:13,127 --> 00:00:16,825
+Today I'm going to represent my team and proudly
+introduce our Track 1 project
+
+6
+00:00:16,825 --> 00:00:20,091
+for Student Learning and Education, which is
+StudyTutor.
+
+7
+00:00:20,203 --> 00:00:24,656
+StudyTutor turns study materials into revision
+notes and quizzes
+
+8
+00:00:24,656 --> 00:00:27,383
+and helps students find answers in their own
+sources.
+
+9
+00:00:27,383 --> 00:00:31,410
+I worked on frontend testing, OCR file import
+verification,
+
+10
+00:00:31,410 --> 00:00:33,693
+and the upload-to-notebook flow.
+
+11
+00:00:33,920 --> 00:00:36,962
+Without further ado, let's move on to the live
+demo and see how it works.
+
+12
+00:00:41,390 --> 00:00:44,589
+Now let's proceed to upload the study material.
+
+13
+00:00:45,089 --> 00:00:47,684
+First, we'll try to use this mixed PDF.
+
+14
+00:00:47,862 --> 00:00:51,650
+It has a selectable-text page and a scanned
+page.
+
+15
+00:00:51,711 --> 00:00:53,072
+Let's try. Does it work?
+
+16
+00:00:54,409 --> 00:00:56,502
+Let's choose the file, mixed.pdf.
+
+17
+00:00:57,239 --> 00:01:00,103
+Immediately, you can see it's already generated
+right here.
+
+18
+00:01:00,466 --> 00:01:03,201
+This is the editable preview,
+
+19
+00:01:03,428 --> 00:01:07,046
+which means I can still add anything if needed.
+
+20
+00:01:08,480 --> 00:01:12,528
+I'll leave it in its original form, and let's
+try generating.
+
+21
+00:01:14,860 --> 00:01:18,973
+As you can see, StudyTutor groups the notes
+under headings.
+
+22
+00:01:18,973 --> 00:01:22,918
+Since we only uploaded these two, there's not
+much inside.
+
+23
+00:01:23,539 --> 00:01:26,596
+We can download the notes as an .md file,
+
+24
+00:01:26,596 --> 00:01:29,535
+or we can rebuild the notes. That's also doable.
+
+25
+00:01:30,957 --> 00:01:34,169
+The browser sends a PDF to App, which calls
+Api.previewFile.
+
+26
+00:01:34,730 --> 00:01:37,183
+Next, Java asks Poppler for embedded text
+
+27
+00:01:37,183 --> 00:01:39,344
+and uses Tesseract on pages that have none.
+
+28
+00:01:39,900 --> 00:01:43,358
+If the scanned material has no readable text,
+
+29
+00:01:43,391 --> 00:01:46,196
+Java throws InvalidMaterialException.
+
+30
+00:01:46,334 --> 00:01:51,823
+Let's try it in the live demo using this blank
+PNG.
+
+31
+00:01:52,278 --> 00:01:53,245
+Okay, let's go.
+
+32
+00:01:54,466 --> 00:01:55,999
+You can see “No readable text found.”
+
+33
+00:01:56,466 --> 00:02:00,417
+The app catches it and returns an error message
+for the browser to display.
+
+34
+00:02:00,730 --> 00:02:03,402
+Next, I'll hand over to my teammates for the
+quiz. Thank you.
+
+35
+00:02:07,959 --> 00:02:10,445
+Hello, my name is Tan Ee Rhen.
+
+36
+00:02:10,808 --> 00:02:17,563
+I worked on the quiz part, which I tested and
+reviewed.
+
+37
+00:02:17,563 --> 00:02:19,827
+Here I'm going to show you Rebuild quiz.
+
+38
+00:02:20,487 --> 00:02:22,846
+Rebuild quiz replaces the saved questions.
+
+39
+00:02:23,544 --> 00:02:28,414
+Usually the target is 3, 5, 8, or 12, depending
+on the source length.
+
+40
+00:02:28,997 --> 00:02:32,536
+The app may return fewer if it can't find enough
+distinct questions.
+
+41
+00:02:33,053 --> 00:02:36,299
+This example asks how, why, and what.
+
+42
+00:02:36,846 --> 00:02:39,727
+I'll submit a blank answer first, then answer
+correctly.
+
+43
+00:02:40,148 --> 00:02:43,358
+On the other question, I'll enter a wrong answer
+so you can see the feedback.
+
+44
+00:02:45,487 --> 00:02:47,115
+I'll press Rebuild quiz.
+
+45
+00:02:48,167 --> 00:02:51,083
+We'll now try submitting a blank answer.
+
+46
+00:02:51,903 --> 00:02:54,681
+It will display “Answer cannot be empty.”
+
+47
+00:02:55,393 --> 00:02:58,785
+Now I'll try entering the correct answer.
+
+48
+00:03:03,441 --> 00:03:05,340
+It gives you the correct feedback.
+
+49
+00:03:06,083 --> 00:03:08,842
+Now let's say I type in the wrong answer.
+
+50
+00:03:12,556 --> 00:03:16,150
+It gives you feedback that the answer is wrong.
+
+51
+00:03:16,764 --> 00:03:19,240
+So that's the Rebuild quiz function.
+
+52
+00:03:21,637 --> 00:03:24,637
+This is the code. The library stores materials
+in a plain array
+
+53
+00:03:24,637 --> 00:03:27,498
+and uses materialCount to track the filled
+slots.
+
+54
+00:03:28,278 --> 00:03:31,914
+Each material stores its questions in a Question
+array with its own counter.
+
+55
+00:03:32,882 --> 00:03:35,148
+Question defines the matches method.
+
+56
+00:03:35,618 --> 00:03:37,392
+ChoiceQuestion checks the listed option,
+
+57
+00:03:37,392 --> 00:03:40,142
+and RecallQuestion compares the typed answer.
+
+58
+00:03:40,939 --> 00:03:43,626
+Java picks the right override for the question
+being graded.
+
+59
+00:03:46,618 --> 00:03:49,826
+When I click Check, the browser posts the
+material ID in the URL
+
+60
+00:03:49,826 --> 00:03:53,170
+and sends the question ID and answer in the
+request body.
+
+61
+00:03:54,184 --> 00:03:57,599
+Api.submitAnswer finds the saved question and
+calls matches.
+
+62
+00:03:58,241 --> 00:04:03,250
+A blank answer throws InvalidAnswerException, as
+shown here.
+
+63
+00:04:04,648 --> 00:04:07,235
+Java catches it and sends back the error
+message.
+
+64
+00:04:07,667 --> 00:04:09,761
+Correct and wrong answers get a grading result
+instead.
+
+65
+00:04:09,761 --> 00:04:14,766
+Now I'll hand over to Edward for Ask Tutor and
+the restart demo.
+
+66
+00:04:20,733 --> 00:04:23,711
+Hi, I'm Edward, and I tested the Ask Tutor
+feature,
+
+67
+00:04:24,262 --> 00:04:28,010
+the saved data after reloading the page, and
+deleting notes.
+
+68
+00:04:28,866 --> 00:04:33,361
+I'll start with Ask Tutor and ask it a simple
+question.
+
+69
+00:04:34,705 --> 00:04:41,233
+Here's the answer, with a passage quoted from
+the notes we uploaded.
+
+70
+00:04:41,233 --> 00:04:43,472
+StudyTutor tries OpenRouter first.
+
+71
+00:04:43,837 --> 00:04:50,050
+If Gemini is set up too, it can fall back to
+that, as you can see in this code.
+
+72
+00:04:51,139 --> 00:04:56,743
+The key part is here. Java checks that the
+passage the AI gives back
+
+73
+00:04:56,743 --> 00:05:00,061
+really appears in the uploaded notes.
+
+74
+00:05:00,535 --> 00:05:05,012
+If it can't find a passage to back up the
+answer, it says so.
+
+75
+00:05:05,743 --> 00:05:09,241
+Right here: “I couldn't find a passage in these
+notes that answers the question.”
+
+76
+00:05:10,215 --> 00:05:17,875
+This copy has no AI key set up. I'll ask the
+same question.
+
+77
+00:05:19,781 --> 00:05:23,930
+We get an error telling us what to configure.
+
+78
+00:05:25,233 --> 00:05:29,087
+That's an AppException, as you can see here.
+
+79
+00:05:29,875 --> 00:05:38,856
+It catches it and sends back a clear message
+explaining what to do.
+
+80
+00:05:38,856 --> 00:05:42,891
+Back in the main copy, we'll see where the data
+lives.
+
+81
+00:05:44,196 --> 00:05:48,380
+In materials.txt, we have the notes you've
+uploaded.
+
+82
+00:05:49,083 --> 00:05:53,744
+And attempts.txt records the quizzes you
+attempt. I got them all wrong.
+
+83
+00:05:54,950 --> 00:05:59,046
+questions.txt is where the quiz lives.
+
+84
+00:06:00,840 --> 00:06:02,100
+I'm Marcus.
+
+85
+00:06:02,370 --> 00:06:05,800
+I built most of StudyTutor,
+including the Java backend.
+
+86
+00:06:06,320 --> 00:06:09,840
+When I save this material,
+Java writes the file you see here.
+
+87
+00:06:10,010 --> 00:06:11,940
+I'll stop the server and start it again.
+
+88
+00:06:12,300 --> 00:06:16,920
+Here are the notes and quiz,
+loaded from disk.
+
+89
+00:06:19,460 --> 00:06:23,748
+Now I'll demonstrate how to delete notes you
+don't want.
+
+90
+00:06:24,064 --> 00:06:28,328
+I've set up “Delete Me” notes here, so I'll open
+them.
+
+91
+00:06:28,328 --> 00:06:33,285
+If I press Delete material and confirm, they're
+gone automatically.
+
+92
+00:06:35,403 --> 00:06:39,593
+This is the code that deletes the notes.
+
+93
+00:06:41,101 --> 00:06:43,550
+That's all for StudyTutor. Thanks for watching.

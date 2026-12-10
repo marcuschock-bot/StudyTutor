@@ -15,15 +15,20 @@ async function loadLibrary() {
   for (const m of list) {
     const card = document.createElement("div");
     card.className = "card";
-    card.innerHTML = '<div><div class="card-title"></div><div class="card-meta"></div></div><button>Open</button>';
+    card.innerHTML = '<span class="book" aria-hidden="true"></span><div><div class="card-title"></div><div class="card-meta"></div></div><button>↗</button>';
     card.querySelector(".card-title").textContent = m.title;
     card.querySelector(".card-meta").textContent =
-      (m.hasNotes ? "Notes ready - " : "No notes - ") + m.questionCount + " questions";
-    card.querySelector("button").onclick = () => openMaterial(m.id);
+      (m.hasNotes ? "Notes ready" : "No notes") + " · " + m.questionCount + (m.questionCount === 1 ? " question" : " questions");
+    const open = card.querySelector("button");
+    open.setAttribute("aria-label", "Open " + m.title);
+    open.onclick = () => openMaterial(m.id);
     box.appendChild(card);
   }
+  $("materialCount").textContent = list.length + (list.length === 1 ? " material" : " materials");
+  if (!list.length) box.innerHTML = '<p class="empty">Your library is empty. Upload your first material to start studying.</p>';
   } catch (e) {
-    $("materialList").innerHTML = "<div class='card'><div class='card-title'>Could not load materials</div><div class='card-meta'>" + e.message + "</div></div>";
+    $("materialCount").textContent = "";
+    $("materialList").textContent = "Could not load materials. Refresh to try again.";
   }
 }
 
@@ -149,7 +154,7 @@ $("deleteMaterial").onclick = async () => {
   }
 };
 
-async function openMaterial(id) {
+async function openMaterial(id, section = "notes") {
   const res = await fetch("/api/materials/" + id);
   currentMaterial = await res.json();
   answers = {};
@@ -158,14 +163,20 @@ async function openMaterial(id) {
   renderNotes(currentMaterial.notes);
   $("exportNotes").href = "/api/export-notes/" + currentMaterial.id;
   $("source").textContent = currentMaterial.body;
+  $("notesStatus").textContent = "";
+  $("quizStatus").textContent = "";
   renderQuiz();
+  document.querySelector('.tab[data-tab="' + section + '"]').click();
   $("chatLog").innerHTML = "";
   show("detail");
 }
 
 for (const tab of document.querySelectorAll(".tab")) {
   tab.onclick = () => {
-    for (const t of document.querySelectorAll(".tab")) t.classList.remove("active");
+    for (const t of document.querySelectorAll(".tab")) {
+      t.classList.remove("active");
+      t.setAttribute("aria-pressed", String(t === tab));
+    }
     tab.classList.add("active");
     for (const p of document.querySelectorAll(".tabpane")) p.hidden = true;
     $("tab-" + tab.dataset.tab).hidden = false;
@@ -230,7 +241,7 @@ $("rebuildQuiz").onclick = async () => {
   try {
     const res = await fetch("/api/rebuild-quiz/" + id, { method: "POST" });
     if (!res.ok) throw new Error((await res.json()).error || "Could not rebuild quiz.");
-    if (currentMaterial.id === id) await openMaterial(id);
+    if (currentMaterial?.id === id) await openMaterial(id, "quiz");
     $("quizStatus").textContent = "Quiz rebuilt.";
   } catch (err) { $("quizStatus").textContent = err.message; }
   finally { $("rebuildQuiz").disabled = false; }
@@ -239,13 +250,17 @@ $("rebuildQuiz").onclick = async () => {
 function renderQuiz() {
   const box = $("quizList");
   box.innerHTML = "";
-  let correct = 0, answered = 0;
+  answers = {};
   for (const q of currentMaterial.questions) {
     const div = document.createElement("div");
     div.className = "q";
+    const index = document.createElement("div");
+    index.className = "q-index";
+    index.textContent = "QUESTION " + q.id;
+    div.appendChild(index);
     const prompt = document.createElement("div");
     prompt.className = "q-prompt";
-    prompt.textContent = "Q" + q.id + ". " + q.prompt;
+    prompt.textContent = q.prompt;
     div.appendChild(prompt);
     if (q.type === "choice") {
       const opts = document.createElement("div");
@@ -262,6 +277,7 @@ function renderQuiz() {
       const form = document.createElement("form");
       form.style.cssText = "display:flex;gap:8px";
       const inp = document.createElement("input");
+      inp.setAttribute("aria-label", "Answer to question " + q.id);
       inp.type = "text"; inp.placeholder = "Your answer";
       const btn = document.createElement("button");
       btn.type = "submit"; btn.textContent = "Check"; btn.className = "primary";
@@ -274,7 +290,14 @@ function renderQuiz() {
   if (!currentMaterial.questions.length) {
     box.textContent = "No clear questions could be generated. Add explicit terms and definitions to your notes, or rebuild with AI configured.";
   }
-  $("score").textContent = "";
+  updateQuizProgress();
+}
+
+function updateQuizProgress() {
+  const total = currentMaterial.questions.length;
+  const answered = Object.values(answers);
+  $("score").textContent = total ? answered.length + " of " + total + " answered · " +
+    answered.filter(Boolean).length + " correct" : "";
 }
 
 async function submitAnswer(qid, answer, qDiv, btn, input) {
@@ -289,6 +312,7 @@ async function submitAnswer(qid, answer, qDiv, btn, input) {
   });
   const data = await res.json();
   const result = document.createElement("div");
+  result.setAttribute("role", "status");
   result.className = "q-result " + (res.ok ? (data.correct ? "correct" : "wrong") : "invalid");
   if (res.ok) {
     result.textContent = (data.correct ? "Correct! " : "Not quite. The answer is: " + data.answer);
@@ -300,6 +324,11 @@ async function submitAnswer(qid, answer, qDiv, btn, input) {
   if (old) old.remove();
   qDiv.appendChild(result);
   if (res.ok) {
+    if (qDiv.isConnected) {
+      if (!$("tab-quiz").hidden && !$("detail").hidden) playStudyCue(data.correct ? "correct" : "retry");
+      answers[qid] = data.correct;
+      updateQuizProgress();
+    }
     if (input) input.disabled = true;
     return;
   }
@@ -361,9 +390,10 @@ async function checkAiStatus() {
   try {
     const res = await fetch("/api/ai-status");
     const data = await res.json();
-    $("aiStatus").textContent = data.available
-      ? "AI provider configured for notes, quizzes, and tutor chat."
-      : "No AI key configured. Uploads fall back to offline mode; AI chat is unavailable. Set the key and restart.";
+    $("aiStatus").textContent = data.available ? "API configured" : "Offline mode";
+    $("aiStatus").classList.toggle("ready", data.available);
+    $("aiStatus").title = data.available ? "A provider key is configured." : "Local notes and quizzes are available. Configure a provider key and restart to use tutor chat.";
+
   } catch (e) {
     $("aiStatus").textContent = "";
   }

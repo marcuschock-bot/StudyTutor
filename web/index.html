@@ -7,34 +7,30 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="brand">StudyTutor</div>
-  <div class="tagline">Upload your notes. Get simplified notes, active-recall quizzes, and an AI tutor.</div>
-</header>
+<header><div class="mast"><a class="brand" href="/" aria-label="StudyTutor home"><span class="logo" aria-hidden="true">≋</span>StudyTutor</a><div class="instruments"><div id="aiStatus" role="status"></div><button id="soundToggle" type="button" aria-label="Sound effects" aria-pressed="true" title="Mute sound effects"><span class="equalizer" aria-hidden="true"><i></i><i></i><i></i></span></button></div></div></header>
 <main>
   <section id="library">
-    <h2>Your materials</h2>
-    <div id="materialList" class="cards"></div>
-    <button id="uploadBtn" class="primary">+ Upload study material</button>
-    <div id="aiStatus" class="status"></div>
+    <div class="hero"><div class="particles" aria-hidden="true"></div><div class="hero-copy"><h1>Your study<br><em>library.</em></h1><p>Turn your material into notes, recall questions and a conversation with your tutor.</p>
+    <button id="uploadBtn" class="primary"><span aria-hidden="true">＋</span> Upload study material</button></div></div>
+    <div class="shelf"><h2>Your materials</h2><span id="materialCount"></span></div>
+    <div id="materialList" class="cards" aria-live="polite"></div>
   </section>
   <section id="upload" hidden>
-    <h2>Upload study material</h2>
+    <button id="backBtn" class="back">← Library</button><h1>Upload study material</h1><p class="intro">Add a file or paste text, then review the source before you generate your study set.</p>
     <label>Title <input id="title" type="text" placeholder="e.g. Chapter 4 - Cell Transport"></label>
-    <label>Paste your notes, or load a file (.txt, .md, .pdf, .png, .jpg, .jpeg, .gif, .bmp, .tiff, .webp)
+    <label>Source file <small>Text, Markdown, PDF or image · Up to 50 MB</small>
       <input id="file" type="file" accept=".txt,.md,.markdown,.pdf,.png,.jpg,.jpeg,.gif,.bmp,.tiff,.tif,.webp">
-      <textarea id="text" rows="12" placeholder="Paste text here, or upload a file above - images and PDFs are read with OCR"></textarea>
+      </label><label>Source text<textarea id="text" rows="12" placeholder="Paste text here, or upload a file above - images and PDFs are read with OCR"></textarea>
     </label>
     <div class="actions">
-      <button id="backBtn">Back</button>
+
       <button id="submitUpload" class="primary">Generate notes and quiz</button>
     </div>
-    <div id="uploadStatus" class="status"></div>
+    <div role="status" id="uploadStatus" class="status"></div>
   </section>
   <section id="detail" hidden>
-    <div class="detail-head">
-      <button id="backToLib">Library</button>
-      <h2 id="detailTitle"></h2>
+    <button id="backToLib" class="back">← Library</button><div class="detail-head">
+      <h1 id="detailTitle"></h1>
       <button id="deleteMaterial">Delete material</button>
     </div>
     <div id="deleteStatus" role="status"></div>
@@ -46,22 +42,23 @@
     </div>
     <div id="tab-notes" class="tabpane"><button id="rebuildNotes">Rebuild notes</button> <a id="exportNotes">Download notes (.md)</a><div id="notesStatus" role="status"></div><div id="notes" class="notes"></div></div>
     <div id="tab-quiz" class="tabpane" hidden>
-      <button id="rebuildQuiz">Rebuild quiz</button>
+      <div class="quiz-head"><div id="score" class="score" role="status"></div><button id="rebuildQuiz">Rebuild quiz</button></div>
       <div id="quizStatus" role="status"></div>
       <div id="quizList" class="quiz-list"></div>
-      <div id="score" class="score"></div>
+
     </div>
     <div id="tab-chat" class="tabpane" hidden>
-      <div id="chatLog" class="chat-log"></div>
+      <h2>Ask your tutor</h2><p class="intro">Ask about a concept in this material or how two ideas connect.</p><div id="chatLog" class="chat-log" role="log"></div>
       <form id="chatForm">
-        <input id="chatInput" type="text" placeholder="Ask anything you do not understand..." autocomplete="off">
+        <input aria-label="Question about this material" id="chatInput" type="text" placeholder="Ask about this material…" autocomplete="off">
         <button type="submit" class="primary">Ask</button>
       </form>
     </div>
     <div id="tab-source" class="tabpane" hidden><pre id="source" class="source"></pre></div>
   </section>
 </main>
-<footer>StudyTutor - FOP project - Track 1 - Java backend + web frontend</footer>
+<footer>StudyTutor <span>Group 06 &nbsp; / &nbsp; Track 1</span></footer>
+<script src="sound.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
