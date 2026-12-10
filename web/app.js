@@ -1,4 +1,8 @@
 const $ = id => document.getElementById(id);
+if (location.hostname === "studytutor.vercel.app") {
+  document.querySelector("#upload .intro").textContent =
+    "This public demo shares one library. Everyone can read and delete uploads. Use sample material only.";
+}
 let currentMaterial = null;
 let answers = {};
 

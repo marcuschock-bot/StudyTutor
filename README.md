@@ -71,6 +71,8 @@ See [TEAM_SETUP.md](TEAM_SETUP.md) for the short teammate handoff.
 
 ## Hosted demo
 
+[Open StudyTutor on Vercel](https://studytutor.vercel.app). Use sample material only. For an offline quiz, paste a term and its definition on each line, separated by a colon. Run locally with your own API key for Ask Tutor.
+
 The Dockerfile runs the Java server with Poppler and Tesseract. Mount a persistent
 volume at `/app/data` writable by UID 10001, and run one instance. The server
 listens on `PORT` (default 8080). Check `/api/health` after deployment.
