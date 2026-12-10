@@ -11,10 +11,7 @@ import java.nio.file.Path;
 public class App {
     static final Path ROOT = Path.of("").toAbsolutePath();
     static final Path WEB = ROOT.resolve("web");
-    static final Library LIBRARY = new Library();
     static final AiService AI = new AiService();
-    static Store STORE;
-    static { try { STORE = new Store(ROOT.resolve("data")); LIBRARY.loadAll(ROOT.resolve("data")); } catch (Exception e) { throw new RuntimeException(e); } }
     static int PORT = 8080;
 
     public static void main(String[] args) throws IOException {
@@ -49,23 +46,27 @@ public class App {
         String method = ex.getRequestMethod();
         String path = ex.getRequestURI().getPath();
         try {
+            ex.getResponseHeaders().set("Cache-Control", "private, no-store");
+            if ("/api/session".equals(path) && "GET".equals(method)) { BrowserLibrary.start(ex); return; }
+            if ("/api/health".equals(path)) { respond(ex, 200, "ok", "text/plain"); return; }
+            if ("/api/ai-status".equals(path)) { json(ex, 200, "{\"available\":" + AI.available() + ",\"model\":\"" + AI.MODEL + "\"}"); return; }
             if (path.startsWith("/api/extract/") && "POST".equals(method)) {
                 Api.previewFile(ex, path.substring("/api/extract/".length())); return;
             }
-            if ("/api/materials".equals(path) && "GET".equals(method)) { Api.listMaterials(ex); return; }
-            if ("/api/materials".equals(path) && "POST".equals(method)) { Api.uploadMaterial(ex); return; }
-            if (path.startsWith("/api/materials/") && "DELETE".equals(method)) { Api.deleteMaterial(ex, path); return; }
-            if (path.startsWith("/api/materials/") && "GET".equals(method)) { Api.getMaterial(ex, path); return; }
-            if (path.startsWith("/api/export-notes/") && "GET".equals(method)) { Api.exportNotes(ex, path); return; }
-            if (path.startsWith("/api/rebuild-notes/") && "POST".equals(method)) { Api.rebuildNotes(ex, path); return; }
-            if (path.startsWith("/api/rebuild-quiz/") && "POST".equals(method)) { Api.rebuildQuiz(ex, path); return; }
-            if (path.startsWith("/api/quiz/") && "GET".equals(method)) { Api.getQuiz(ex, path); return; }
-            if (path.startsWith("/api/answer/") && "POST".equals(method)) { Api.submitAnswer(ex, path); return; }
-            if (path.startsWith("/api/notes/") && "GET".equals(method)) { Api.getNotes(ex, path); return; }
-            if ("/api/chat".equals(path) && "POST".equals(method)) { Api.chat(ex); return; }
-            if ("/api/health".equals(path)) { respond(ex, 200, "ok", "text/plain"); return; }
-        if ("/api/progress".equals(path)) { json(ex, 200, "{\"status\":\"" + App.escape(Progress.get()) + "\"}"); return; }
-        if ("/api/ai-status".equals(path)) { json(ex, 200, "{\"available\":" + AI.available() + ",\"model\":\"" + AI.MODEL + "\"}"); return; }
+            Path directory = BrowserLibrary.directory(ex);
+            if ("/api/progress".equals(path)) { json(ex, 200, "{\"status\":\"" + escape(Progress.get(directory)) + "\"}"); return; }
+            Api api = new Api(directory);
+            if ("/api/materials".equals(path) && "GET".equals(method)) { api.listMaterials(ex); return; }
+            if ("/api/materials".equals(path) && "POST".equals(method)) { api.uploadMaterial(ex); return; }
+            if (path.startsWith("/api/materials/") && "DELETE".equals(method)) { api.deleteMaterial(ex, path); return; }
+            if (path.startsWith("/api/materials/") && "GET".equals(method)) { api.getMaterial(ex, path); return; }
+            if (path.startsWith("/api/export-notes/") && "GET".equals(method)) { api.exportNotes(ex, path); return; }
+            if (path.startsWith("/api/rebuild-notes/") && "POST".equals(method)) { api.rebuildNotes(ex, path); return; }
+            if (path.startsWith("/api/rebuild-quiz/") && "POST".equals(method)) { api.rebuildQuiz(ex, path); return; }
+            if (path.startsWith("/api/quiz/") && "GET".equals(method)) { api.getQuiz(ex, path); return; }
+            if (path.startsWith("/api/answer/") && "POST".equals(method)) { api.submitAnswer(ex, path); return; }
+            if (path.startsWith("/api/notes/") && "GET".equals(method)) { api.getNotes(ex, path); return; }
+            if ("/api/chat".equals(path) && "POST".equals(method)) { api.chat(ex); return; }
             respond(ex, 404, "Unknown endpoint", "text/plain");
         } catch (InvalidMaterialException e) {
             json(ex, 400, "{\"error\":\"" + escape(e.getMessage()) + "\"}");

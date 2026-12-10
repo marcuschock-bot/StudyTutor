@@ -41,7 +41,10 @@ class Library {
             int id = Integer.parseInt(parts[0]);
             String title = parts.length > 1 ? parts[1] : "Untitled";
             String filename = parts.length > 2 ? parts[2] : (id + ".txt");
-            Material m = Material.fromStorage(id, dir.resolve(filename));
+            Path file = dir.resolve(filename).normalize();
+            if (!file.startsWith(dir) || Path.of(filename).isAbsolute())
+                throw new InvalidMaterialException("Invalid material file.");
+            Material m = Material.fromStorage(id, file);
             add(m);
         }
         Path questions = dir.resolve("questions.txt");

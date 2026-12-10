@@ -1,7 +1,24 @@
 const $ = id => document.getElementById(id);
-if (location.hostname === "studytutor.vercel.app") {
-  document.querySelector("#upload .intro").textContent =
-    "This public demo shares one library. Everyone can read and delete uploads. Use sample material only.";
+let session;
+async function connectLibrary() {
+  if (!session) {
+    const open = async () => {
+      const response = await fetch("/api/session", { cache: "no-store" });
+      if (!response.ok) throw new Error("Could not connect to your library.");
+      if ((await response.json()).privateLibrary) {
+        document.querySelector("#upload .intro").textContent =
+          "Your library belongs to this browser. Keep its site cookies to reopen your notes and quizzes.";
+      }
+    };
+    session = (navigator.locks ? navigator.locks.request("studytutor-library", open) : open())
+      .catch(error => { session = null; throw error; });
+  }
+  return session;
+}
+
+async function libraryFetch(url, options) {
+  await connectLibrary();
+  return fetch(url, options);
 }
 let currentMaterial = null;
 let answers = {};
@@ -12,7 +29,7 @@ function show(view) {
 
 async function loadLibrary() {
   try {
-  const res = await fetch("/api/materials");
+  const res = await libraryFetch("/api/materials");
   const list = await res.json();
   const box = $("materialList");
   box.innerHTML = "";
@@ -65,7 +82,7 @@ $("file").onchange = async e => {
     if (["txt", "md", "markdown"].includes(ext)) {
       text = await file.text();
     } else {
-      const response = await fetch("/api/extract/" + encodeURIComponent(ext), {
+      const response = await libraryFetch("/api/extract/" + encodeURIComponent(ext), {
         method: "POST", body: file, signal: reader.signal
       });
       const data = await response.json();
@@ -98,7 +115,7 @@ $("submitUpload").onclick = async () => {
   $("uploadStatus").textContent = "Generating notes and quiz…";
   startProgressPolling();
   try {
-    const res = await fetch("/api/materials", {
+    const res = await libraryFetch("/api/materials", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -126,7 +143,7 @@ function startProgressPolling() {
   stopProgressPolling();
   progressTimer = setInterval(async () => {
     try {
-      const r = await fetch("/api/progress");
+      const r = await libraryFetch("/api/progress");
       const d = await r.json();
       if (d.status && d.status !== "Idle") $("uploadStatus").textContent = d.status;
     } catch (e) {}
@@ -143,7 +160,7 @@ $("deleteMaterial").onclick = async () => {
   button.disabled = true;
   $("deleteStatus").textContent = "";
   try {
-    const response = await fetch("/api/materials/" + material.id, { method: "DELETE" });
+    const response = await libraryFetch("/api/materials/" + material.id, { method: "DELETE" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not delete material.");
     if (currentMaterial === material) {
@@ -159,7 +176,7 @@ $("deleteMaterial").onclick = async () => {
 };
 
 async function openMaterial(id, section = "notes") {
-  const res = await fetch("/api/materials/" + id);
+  const res = await libraryFetch("/api/materials/" + id);
   currentMaterial = await res.json();
   answers = {};
   $("deleteStatus").textContent = "";
@@ -229,7 +246,7 @@ $("rebuildNotes").onclick = async () => {
   $("rebuildNotes").disabled = true;
   status.textContent = "Rebuilding notes from the full source…";
   try {
-    const res = await fetch("/api/rebuild-notes/" + id, {method: "POST"});
+    const res = await libraryFetch("/api/rebuild-notes/" + id, {method: "POST"});
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Could not rebuild notes.");
     if (currentMaterial.id === id) renderNotes(currentMaterial.notes = data.notes);
@@ -243,7 +260,7 @@ $("rebuildQuiz").onclick = async () => {
   $("rebuildQuiz").disabled = true;
   $("quizStatus").textContent = "Building shorter questions…";
   try {
-    const res = await fetch("/api/rebuild-quiz/" + id, { method: "POST" });
+    const res = await libraryFetch("/api/rebuild-quiz/" + id, { method: "POST" });
     if (!res.ok) throw new Error((await res.json()).error || "Could not rebuild quiz.");
     if (currentMaterial?.id === id) await openMaterial(id, "quiz");
     $("quizStatus").textContent = "Quiz rebuilt.";
@@ -309,7 +326,7 @@ async function submitAnswer(qid, answer, qDiv, btn, input) {
   if ([...buttons].some(button => button.disabled)) return;
   buttons.forEach(button => button.disabled = true);
   try {
-  const res = await fetch("/api/answer/" + currentMaterial.id, {
+  const res = await libraryFetch("/api/answer/" + currentMaterial.id, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ questionId: String(qid), answer })
@@ -357,7 +374,7 @@ $("chatForm").onsubmit = async e => {
     thinking.textContent = "Thinking... " + secs + "s";
   }, 1000);
   try {
-    const res = await fetch("/api/chat", {
+    const res = await libraryFetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -392,7 +409,7 @@ function addMsg(text, who) {
 
 async function checkAiStatus() {
   try {
-    const res = await fetch("/api/ai-status");
+    const res = await libraryFetch("/api/ai-status");
     const data = await res.json();
     $("aiStatus").textContent = data.available ? "API configured" : "Offline mode";
     $("aiStatus").classList.toggle("ready", data.available);

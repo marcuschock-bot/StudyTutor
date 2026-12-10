@@ -1,20 +1,16 @@
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 class Progress {
-    private static volatile String status = "Idle";
-    private static volatile long updatedAt = System.currentTimeMillis();
-
-    static void set(String message) {
-        status = message;
-        updatedAt = System.currentTimeMillis();
-        System.out.println("[progress] " + message);
+    static void set(Path directory, String message) throws IOException {
+        Files.writeString(directory.resolve("progress.txt"), message);
     }
 
-    static String get() {
-        long age = System.currentTimeMillis() - updatedAt;
-        return status + (age > 90_000 ? " (stalled)" : "");
-    }
-
-    static void reset() {
-        status = "Idle";
-        updatedAt = System.currentTimeMillis();
+    static String get(Path directory) throws IOException {
+        Path file = directory.resolve("progress.txt");
+        if (!Files.isRegularFile(file)) return "Idle";
+        long age = System.currentTimeMillis() - Files.getLastModifiedTime(file).toMillis();
+        return Files.readString(file) + (age > 90_000 ? " (stalled)" : "");
     }
 }

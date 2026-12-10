@@ -6,10 +6,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 class Api {
-    static void listMaterials(HttpExchange ex) throws Exception {
+    private final Library library = new Library();
+    private final Store store;
+
+    Api(Path directory) throws Exception {
+        store = new Store(directory);
+        library.loadAll(directory);
+    }
+
+    void listMaterials(HttpExchange ex) throws Exception {
         StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < App.LIBRARY.materialCount; i++) {
-            Material m = App.LIBRARY.materials[i];
+        for (int i = 0; i < library.materialCount; i++) {
+            Material m = library.materials[i];
             if (i > 0) sb.append(",");
             sb.append("{\"id\":").append(m.id)
               .append(",\"title\":\"").append(App.escape(m.title)).append("\"")
@@ -41,7 +49,7 @@ class Api {
         } finally { Files.deleteIfExists(file); }
     }
 
-    static void uploadMaterial(HttpExchange ex) throws Exception {
+    void uploadMaterial(HttpExchange ex) throws Exception {
         String body = App.readBody(ex);
         String title = jsonField(body, "title");
         String text = jsonField(body, "text");
@@ -69,37 +77,39 @@ class Api {
         if (text == null || text.isBlank()) throw new InvalidMaterialException("Study material text is required.");
         if (text.length() > 200_000) throw new InvalidMaterialException("Material exceeds 200,000 characters.");
 
+        if (title.contains("\n") || title.contains("\r")) throw new InvalidMaterialException("Use a single-line title.");
+        if (library.materialCount >= library.materials.length) throw new InvalidMaterialException("Library is full.");
         int id = nextId();
         Material m = new Material(id, title.strip(), text.strip());
 
         // Generate AI notes and quiz in one pass when the key is available.
         try {
-            Progress.set("Generating simplified notes...");
+            Progress.set(store.dir, "Generating simplified notes...");
             m.notes = App.AI.simplifyNotes(m.title, m.body);
-            Progress.set("Notes ready. Asking for quiz questions...");
+            Progress.set(store.dir, "Notes ready. Asking for quiz questions...");
         } catch (Exception e) {
-            Progress.set("AI notes unavailable, using offline notes...");
+            Progress.set(store.dir, "AI notes unavailable, using offline notes...");
             m.notes = offlineNotes(m.body);
         }
         Question[] qs = null;
         try {
             qs = App.AI.generateQuiz(m);
-            Progress.set("Quiz questions ready.");
+            Progress.set(store.dir, "Quiz questions ready.");
         } catch (Exception e) {
-            Progress.set("AI quiz unavailable, using offline questions...");
+            Progress.set(store.dir, "AI quiz unavailable, using offline questions...");
             qs = offlineQuiz(m);
         }
         for (int i = 0; i < qs.length; i++) m.addQuestion(qs[i]);
-        Progress.set("Saving to files...");
-        App.STORE.saveMaterial(m);
-        App.STORE.saveQuestions(m);
-        App.LIBRARY.add(m);
-        Progress.set("Done: " + m.title + " (" + m.questionCount + " questions)");
+        Progress.set(store.dir, "Saving to files...");
+        store.saveMaterial(m);
+        store.saveQuestions(m);
+        library.add(m);
+        Progress.set(store.dir, "Done: " + m.title + " (" + m.questionCount + " questions)");
         App.json(ex, 201, "{\"id\":" + m.id + ",\"title\":\"" + App.escape(m.title) + "\",\"ai\":" + App.AI.available() + "}");
     }
 
-    static void rebuildQuiz(HttpExchange ex, String path) throws Exception {
-        Material m = App.LIBRARY.byId(pathId(path, "/api/rebuild-quiz/"));
+    void rebuildQuiz(HttpExchange ex, String path) throws Exception {
+        Material m = library.byId(pathId(path, "/api/rebuild-quiz/"));
         Material replacement = new Material(m.id, m.title, m.body);
         Question[] questions;
         try { questions = App.AI.generateQuiz(m); }
@@ -112,23 +122,23 @@ class Api {
                 ? new ChoiceQuestion(++nextId, q.prompt, q.answer, choice.options)
                 : new RecallQuestion(++nextId, q.prompt, q.answer));
         }
-        App.STORE.saveQuestions(replacement);
+        store.saveQuestions(replacement);
         m.questions = replacement.questions;
         m.questionCount = replacement.questionCount;
         App.json(ex, 200, "{}");
     }
 
-    static void deleteMaterial(HttpExchange ex, String path) throws Exception {
+    void deleteMaterial(HttpExchange ex, String path) throws Exception {
         int id = pathId(path, "/api/materials/");
-        Material material = App.LIBRARY.byId(id);
-        App.STORE.deleteMaterial(id);
-        App.LIBRARY.remove(material);
+        Material material = library.byId(id);
+        store.deleteMaterial(id);
+        library.remove(material);
         App.json(ex, 200, "{}");
     }
 
-    static void getMaterial(HttpExchange ex, String path) throws Exception {
+    void getMaterial(HttpExchange ex, String path) throws Exception {
         int id = pathId(path, "/api/materials/");
-        Material m = App.LIBRARY.byId(id);
+        Material m = library.byId(id);
         StringBuilder sb = new StringBuilder("{\"id\":").append(m.id)
           .append(",\"title\":\"").append(App.escape(m.title)).append("\",\"body\":\"")
           .append(App.escape(m.body)).append("\",\"notes\":\"").append(App.escape(m.notes)).append("\",\"questions\":[");
@@ -151,21 +161,21 @@ class Api {
         App.json(ex, 200, sb.toString());
     }
 
-    static void getQuiz(HttpExchange ex, String path) throws Exception {
+    void getQuiz(HttpExchange ex, String path) throws Exception {
         int id = pathId(path, "/api/quiz/");
-        Material m = App.LIBRARY.byId(id);
+        Material m = library.byId(id);
         getMaterial(ex, "/api/materials/" + id);
     }
 
-    static void getNotes(HttpExchange ex, String path) throws Exception {
+    void getNotes(HttpExchange ex, String path) throws Exception {
         int id = pathId(path, "/api/notes/");
-        Material m = App.LIBRARY.byId(id);
+        Material m = library.byId(id);
         App.json(ex, 200, "{\"notes\":\"" + App.escape(m.notes) + "\"}");
     }
 
-    static void submitAnswer(HttpExchange ex, String path) throws Exception {
+    void submitAnswer(HttpExchange ex, String path) throws Exception {
         int id = pathId(path, "/api/answer/");
-        Material m = App.LIBRARY.byId(id);
+        Material m = library.byId(id);
         String body = App.readBody(ex);
         String qidStr = jsonField(body, "questionId");
         String answer = jsonField(body, "answer");
@@ -178,15 +188,15 @@ class Api {
         try {
             correct = q.matches(answer);
         } catch (InvalidAnswerException e) {
-            App.STORE.saveAttempt(m.id, qidStr, "invalid");
+            store.saveAttempt(m.id, qidStr, "invalid");
             App.json(ex, 400, "{\"error\":\"" + App.escape(e.getMessage()) + "\"}");
             return;
         }
-        App.STORE.saveAttempt(m.id, qidStr, correct ? "correct" : "wrong");
+        store.saveAttempt(m.id, qidStr, correct ? "correct" : "wrong");
         App.json(ex, 200, "{\"correct\":" + correct + ",\"answer\":\"" + App.escape(q.answer) + "\"}");
     }
 
-    static void chat(HttpExchange ex) throws Exception {
+    void chat(HttpExchange ex) throws Exception {
         String body = App.readBody(ex);
         String materialId = jsonField(body, "materialId");
         String question = jsonField(body, "question");
@@ -196,7 +206,7 @@ class Api {
         int id;
         try { id = Integer.parseInt(materialId); }
         catch (NumberFormatException e) { throw new AppException(400, "Invalid material ID."); }
-        Material m = App.LIBRARY.byId(id);
+        Material m = library.byId(id);
         if (!App.AI.available())
             throw new AppException(503, "Configure GEMINI_API_KEY or OPENROUTER_API_KEY on the server.");
         String reply;
@@ -220,10 +230,10 @@ class Api {
         catch (NumberFormatException e) { throw new AppException(400, "Invalid id: " + rest); }
     }
 
-    static int nextId() {
+    int nextId() {
         int max = 0;
-        for (int i = 0; i < App.LIBRARY.materialCount; i++)
-            if (App.LIBRARY.materials[i].id > max) max = App.LIBRARY.materials[i].id;
+        for (int i = 0; i < library.materialCount; i++)
+            if (library.materials[i].id > max) max = library.materials[i].id;
         return max + 1;
     }
 
@@ -268,19 +278,19 @@ class Api {
         return notes.toString().stripTrailing();
     }
 
-    static void exportNotes(HttpExchange ex, String path) throws Exception {
-        Material m = App.LIBRARY.byId(pathId(path, "/api/export-notes/"));
+    void exportNotes(HttpExchange ex, String path) throws Exception {
+        Material m = library.byId(pathId(path, "/api/export-notes/"));
         ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=studytutor-notes-" + m.id + ".md");
         App.respond(ex, 200, "# " + m.title.strip().replaceAll("\\R", " ") + "\n\n" + m.notes + "\n",
             "text/markdown; charset=utf-8");
     }
 
-    static void rebuildNotes(HttpExchange ex, String path) throws Exception {
-        Material m = App.LIBRARY.byId(pathId(path, "/api/rebuild-notes/"));
+    void rebuildNotes(HttpExchange ex, String path) throws Exception {
+        Material m = library.byId(pathId(path, "/api/rebuild-notes/"));
         String notes = App.AI.simplifyNotes(m.title, m.body);
         Material updated = new Material(m.id, m.title, m.body);
         updated.notes = notes;
-        App.STORE.saveMaterial(updated);
+        store.saveMaterial(updated);
         m.notes = notes;
         App.json(ex, 200, "{\"notes\":\"" + App.escape(notes) + "\"}");
     }
