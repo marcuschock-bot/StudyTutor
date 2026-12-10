@@ -12,6 +12,10 @@ public class App {
     static final Path ROOT = Path.of("").toAbsolutePath();
     static final Path WEB = ROOT.resolve("web");
     static final AiService AI = new AiService();
+    private static final Object[] libraryLocks = new Object[256];
+    static {
+        for (int i = 0; i < libraryLocks.length; i++) libraryLocks[i] = new Object();
+    }
     static int PORT = 8080;
 
     public static void main(String[] args) throws IOException {
@@ -19,7 +23,7 @@ public class App {
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
         server.createContext("/", App::serveStatic);
         server.createContext("/api/", App::serveApi);
-        server.setExecutor(null);
+        server.setExecutor(java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor());
         server.start();
         System.out.println("StudyTutor running on http://localhost:" + PORT);
     }
@@ -55,19 +59,10 @@ public class App {
             }
             Path directory = BrowserLibrary.directory(ex);
             if ("/api/progress".equals(path)) { json(ex, 200, "{\"status\":\"" + escape(Progress.get(directory)) + "\"}"); return; }
-            Api api = new Api(directory);
-            if ("/api/materials".equals(path) && "GET".equals(method)) { api.listMaterials(ex); return; }
-            if ("/api/materials".equals(path) && "POST".equals(method)) { api.uploadMaterial(ex); return; }
-            if (path.startsWith("/api/materials/") && "DELETE".equals(method)) { api.deleteMaterial(ex, path); return; }
-            if (path.startsWith("/api/materials/") && "GET".equals(method)) { api.getMaterial(ex, path); return; }
-            if (path.startsWith("/api/export-notes/") && "GET".equals(method)) { api.exportNotes(ex, path); return; }
-            if (path.startsWith("/api/rebuild-notes/") && "POST".equals(method)) { api.rebuildNotes(ex, path); return; }
-            if (path.startsWith("/api/rebuild-quiz/") && "POST".equals(method)) { api.rebuildQuiz(ex, path); return; }
-            if (path.startsWith("/api/quiz/") && "GET".equals(method)) { api.getQuiz(ex, path); return; }
-            if (path.startsWith("/api/answer/") && "POST".equals(method)) { api.submitAnswer(ex, path); return; }
-            if (path.startsWith("/api/notes/") && "GET".equals(method)) { api.getNotes(ex, path); return; }
-            if ("/api/chat".equals(path) && "POST".equals(method)) { api.chat(ex); return; }
-            respond(ex, 404, "Unknown endpoint", "text/plain");
+            // Serialize changes to the same text files, while other libraries can keep serving requests.
+            synchronized (libraryLocks[Math.floorMod(directory.hashCode(), libraryLocks.length)]) {
+                serveLibrary(ex, directory, method, path);
+            }
         } catch (InvalidMaterialException e) {
             json(ex, 400, "{\"error\":\"" + escape(e.getMessage()) + "\"}");
         } catch (AppException e) {
@@ -75,6 +70,22 @@ public class App {
         } catch (Exception e) {
             respond(ex, 500, json("{\"error\":\"" + escape(e.getMessage()) + "\"}"), "application/json");
         }
+    }
+
+    private static void serveLibrary(HttpExchange ex, Path directory, String method, String path) throws Exception {
+        Api api = new Api(directory);
+        if ("/api/materials".equals(path) && "GET".equals(method)) { api.listMaterials(ex); return; }
+        if ("/api/materials".equals(path) && "POST".equals(method)) { api.uploadMaterial(ex); return; }
+        if (path.startsWith("/api/materials/") && "DELETE".equals(method)) { api.deleteMaterial(ex, path); return; }
+        if (path.startsWith("/api/materials/") && "GET".equals(method)) { api.getMaterial(ex, path); return; }
+        if (path.startsWith("/api/export-notes/") && "GET".equals(method)) { api.exportNotes(ex, path); return; }
+        if (path.startsWith("/api/rebuild-notes/") && "POST".equals(method)) { api.rebuildNotes(ex, path); return; }
+        if (path.startsWith("/api/rebuild-quiz/") && "POST".equals(method)) { api.rebuildQuiz(ex, path); return; }
+        if (path.startsWith("/api/quiz/") && "GET".equals(method)) { api.getQuiz(ex, path); return; }
+        if (path.startsWith("/api/answer/") && "POST".equals(method)) { api.submitAnswer(ex, path); return; }
+        if (path.startsWith("/api/notes/") && "GET".equals(method)) { api.getNotes(ex, path); return; }
+        if ("/api/chat".equals(path) && "POST".equals(method)) { api.chat(ex); return; }
+        respond(ex, 404, "Unknown endpoint", "text/plain");
     }
 
     static String readBody(HttpExchange ex) throws IOException {
