@@ -3,7 +3,8 @@ import { Sandbox } from '@vercel/sandbox';
 async function startJava(sandbox) {
   await sandbox.runCommand({
     cmd: 'java', args: ['-cp', 'build:lib/*', 'App', '8080'],
-    cwd: '/vercel/studytutor', detached: true
+    cwd: '/vercel/studytutor', detached: true,
+    env: process.env.OPENROUTER_API_KEY ? { OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY } : {}
   });
   const ready = await sandbox.runCommand({
     cmd: 'curl', args: ['--silent', '--fail', '--retry', '8', '--retry-connrefused',
