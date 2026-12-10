@@ -1,0 +1,10 @@
+.env*
+.git/
+data/
+build/
+docs/
+media/
+screenshots/
+src/
+lib/
+stdout

@@ -68,3 +68,14 @@ Gson is bundled. The app stores materials, questions and attempts in text files.
 The Java HTTP server serves the web UI and handles OCR orchestration, note generation, provider fallback, grading, Markdown download and persistence. The browser submits requests and displays results. Questions use a plain array and counter, with choice and recall subclasses and custom exceptions for invalid input. PDF text and OCR run on the host through Poppler and Tesseract. The structured notebook interaction was inspired by NoteCraft-AI and implemented here in Java.
 
 See [TEAM_SETUP.md](TEAM_SETUP.md) for the short teammate handoff.
+
+## Hosted demo
+
+The Dockerfile runs the Java server with Poppler and Tesseract. Mount a persistent
+volume at `/app/data` writable by UID 10001, and run one instance. The server
+listens on `PORT` (default 8080). Check `/api/health` after deployment.
+A hosted instance has one shared library, including uploads and deletions.
+
+Import this repository into Vercel and set `STUDYTUTOR_BACKEND_URL` to the
+Java service's HTTPS origin. The build publishes the web interface and routes
+`/api/*` to Java. Provider keys belong on the Java service.

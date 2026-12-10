@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!src/
+!src/**
+!lib/
+!lib/**
+!web/
+!web/**
