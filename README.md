@@ -76,6 +76,10 @@ volume at `/app/data` writable by UID 10001, and run one instance. The server
 listens on `PORT` (default 8080). Check `/api/health` after deployment.
 A hosted instance has one shared library, including uploads and deletions.
 
-Import this repository into Vercel and set `STUDYTUTOR_BACKEND_URL` to the
-Java service's HTTPS origin. The build publishes the web interface and routes
-`/api/*` to Java. Provider keys belong on the Java service.
+The Vercel deployment serves the static interface from `web/`. The API bridge
+resumes the named persistent Vercel Sandbox `studytutor-library` and forwards
+requests to the Java server on port 8080. The sandbox contains the JDK, Poppler,
+Tesseract and the compiled project under `/vercel/studytutor`. After updating
+Java source, update and recompile that checkout before restarting the server.
+Vercel snapshots the demo library between sessions; snapshot retention and
+hosting quotas apply. The public demo starts with provider keys unset.

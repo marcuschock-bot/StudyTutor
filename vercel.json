@@ -1,5 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "node deploy/build-vercel.mjs"
+  "buildCommand": "",
+  "outputDirectory": "web",
+  "rewrites": [{ "source": "/api/:endpoint*", "destination": "/api/bridge?endpoint=:endpoint*" }]
 }
